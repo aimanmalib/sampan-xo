@@ -1,6 +1,7 @@
 import { appendFileSync, chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import type { AccountName } from './config.js';
 import type { MainnetAccountName, Network } from './landing-network.js';
+import { DryRunStop, dryMessage } from './wallet-guard.js';
 
 /** Chipnet names stay MAKER_MNEMONIC and so on; mainnet names carry a MAINNET_ prefix so the two can never be mixed. */
 export const mnemonicVariable = (account: AccountName | MainnetAccountName, network: Network = 'chipnet'): string =>
@@ -19,8 +20,11 @@ export const parseEnv = (text: string): Record<string, string> => {
   return out;
 };
 
-export const readEnvFile = (path: string): Record<string, string> =>
-  existsSync(path) ? parseEnv(readFileSync(path, 'utf8')) : {};
+/** Reads a .env file. Under SAMPAN_XO_KERING the file is never opened: values already in process.env still count. */
+export const readEnvFile = (path: string): Record<string, string> => {
+  if (process.env.SAMPAN_XO_KERING) throw new DryRunStop(dryMessage('readEnvFile')); // guard:env-dry
+  return existsSync(path) ? parseEnv(readFileSync(path, 'utf8')) : {};
+};
 
 /** Returns the mnemonic for one account, from the process environment first, then the .env file. */
 export const readMnemonic = (account: AccountName | MainnetAccountName, envPath: string, network: Network = 'chipnet'): string => {

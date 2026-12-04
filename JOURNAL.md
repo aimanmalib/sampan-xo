@@ -1636,3 +1636,31 @@ Facts only, newest step last. Times are UTC. Errors are quoted verbatim.
 - Relative links: README.md 142, BUILD-WITH-XO.md 39, none missing at HEAD.
 - Style check on temporary copies: BUILD-WITH-XO.md passed; README.md flagged the upper-case words `SUCCESS` (the debug
   tool's own Inspect label, quoted) and `FEEDBACK` (the file name FEEDBACK.md). Both kept as they are.
+
+## 2026-12-04 10:05 UTC: wallet guard, part 1 (guard module, .env layer, run.ts)
+
+- Before: a test spawned `scripts/run.ts fill-start swapmain1 --network mainnet` with only `PATH` and `HOME`; only
+  `checkSwapStep` stood between that call and reading the mainnet payer phrase from `.env`, and `readMnemonic` fell back
+  to `.env` with no condition.
+- `src/wallet-guard.ts`: `guardBeforeWalletRead` refuses a mainnet broadcast unless `SAMPAN_XO_HIDUP=1`
+  (`LiveBroadcastRefused`, exit 2), then stops any script when `SAMPAN_XO_KERING` is set (`DryRunStop`, exit 3).
+  `src/env.ts` `readEnvFile` throws `DryRunStop` before opening the file when `SAMPAN_XO_KERING` is set.
+- `scripts/run.ts` calls the guard on both paths: after `assertFillUnderChipnetOnly` (fill-under-amount) and after
+  `checkSwapStep`, before the first `loadInvitation`/`readMnemonic`. Chipnet without `SAMPAN_XO_KERING` and mainnet
+  `--dry-run` behave as before.
+- `vitest.config.ts` sets `SAMPAN_XO_KERING: '1'`; spawned scripts get it explicitly through `tests/support/spawn-script.ts`
+  together with the `tests/support/no-network.ts` preload (any connection exits 97 with `NETWORK BLOCKED`).
+- Measured locally, Node v22.23.5, `npm ci` rc 0: `SAMPAN_XO_KERING=1 npx vitest run tests/wallet-guard.test.ts
+  tests/swap-network.test.ts` = `Test Files  2 passed (2)` / `Tests  45 passed (45)`, 40.7 s wall.
+- `bash scripts/check-wallet-guards.sh` (each tagged line removed in a copy of the tracked files, no `.env`), 3 min 37 s wall:
+
+```
+mutant guard:call scripts/run.ts:121: red (1 failed)
+mutant guard:call scripts/run.ts:146: red (2 failed)
+mutant guard:env-dry src/env.ts:25: red (1 failed)
+mutant guard:live src/wallet-guard.ts:27: red (4 failed)
+mutant guard:dry src/wallet-guard.ts:28: red (11 failed)
+guard mutants: 5 red of 5
+```
+
+- No script was run outside the tests; no transaction, no new file in `.xo/` or `.xo-mainnet/`.

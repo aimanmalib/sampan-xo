@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -16,6 +15,7 @@ import {
   mainnetSwapLimits,
   swapAccount,
 } from '../src/swap-network.js';
+import { spawnScript } from './support/spawn-script.js';
 
 const repo = fileURLToPath(new URL('..', import.meta.url));
 const committed = JSON.parse(readFileSync(mainnetSwapConfigPath, 'utf8')) as { network: string; swap: Record<string, unknown> };
@@ -101,11 +101,9 @@ describe('mainnet Swap Intent steps', () => {
   });
 
   it('refuses fill on mainnet from the command line before any engine starts', () => {
-    const child = spawnSync(process.execPath, ['--import', 'tsx', join(repo, 'scripts', 'run.ts'), 'fill-start', 'swapmain1', '--network', 'mainnet'], {
-      encoding: 'utf8',
-      env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' },
-    });
+    const child = spawnScript([join(repo, 'scripts', 'run.ts'), 'fill-start', 'swapmain1', '--network', 'mainnet']);
     expect(child.status).toBe(2);
+    expect(child.stderr).not.toMatch(/NETWORK BLOCKED/);
     expect(child.stderr).toMatch(/not allowed on mainnet/);
   }, 90_000);
 });

@@ -36,6 +36,7 @@ import { assertFillUnderChipnetOnly } from '../src/swap-fill-under.js';
 import { runFillUnder } from '../src/swap-fill-under-run.js';
 import { parseNetworkArg, withoutNetworkArg } from '../src/landing-network.js';
 import { openOffer } from '../src/swap-open.js';
+import { exitOnGuardError, guardBeforeWalletRead } from '../src/wallet-guard.js';
 import { checkSwapStep, describeOutputs, loadSwapRunConfig, swapAccount } from '../src/swap-network.js';
 import { startAccountEngine, stopAccountEngine, type AccountEngine } from '../src/xo-engine.js';
 
@@ -116,6 +117,11 @@ if (step === 'fill-under-amount') {
     console.error(usage);
     process.exit(2);
   }
+  try {
+    guardBeforeWalletRead({ script: 'run.ts fill-under-amount', network, broadcast }); // guard:call
+  } catch (error) {
+    exitOnGuardError(error);
+  }
   const maker = await startAccountEngine('maker', readMnemonic('maker', envPath), config);
   try {
     await runFillUnder(maker, loadInvitation(run, 'open'), loadInvitation(run, 'fill-taken-under'), config, readMnemonic('taker', envPath), broadcast);
@@ -135,6 +141,11 @@ try {
 } catch (error) {
   console.error(`${String(error)}\n${usage}`);
   process.exit(2);
+}
+try {
+  guardBeforeWalletRead({ script: `run.ts ${step}`, network, broadcast }); // guard:call
+} catch (error) {
+  exitOnGuardError(error);
 }
 
 const previous = selected.reads === undefined ? undefined : loadInvitation(run, selected.reads);
