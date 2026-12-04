@@ -100,8 +100,8 @@ describe('mainnet Swap Intent steps', () => {
     expect(config.testToken.category).toBe(values.wantedCategory);
   });
 
-  it('refuses fill on mainnet from the command line before any engine starts', () => {
-    const child = spawnScript([join(repo, 'scripts', 'run.ts'), 'fill-start', 'swapmain1', '--network', 'mainnet']);
+  it('refuses fill on mainnet from the command line before any engine starts', async () => {
+    const child = await spawnScript([join(repo, 'scripts', 'run.ts'), 'fill-start', 'swapmain1', '--network', 'mainnet']);
     expect(child.status).toBe(2);
     expect(child.stderr).not.toMatch(/NETWORK BLOCKED/);
     expect(child.stderr).toMatch(/not allowed on mainnet/);

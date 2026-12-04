@@ -14,6 +14,7 @@ import { loadConfig } from '../src/config.js';
 import { broadcastEverywhere, connectChipnet, listUnspent } from '../src/electrum.js';
 import { readMnemonic } from '../src/env.js';
 import { planFund, planMint } from '../src/test-token.js';
+import { exitOnGuardError, guardBeforeWalletRead } from '../src/wallet-guard.js';
 
 const envPath = fileURLToPath(new URL('../.env', import.meta.url));
 const config = loadConfig();
@@ -25,6 +26,11 @@ if (command !== 'fund' && command !== 'mint') {
 if (command === 'mint' && config.testToken.category !== null) {
   console.error(`test token already minted: ${config.testToken.category}`);
   process.exit(1);
+}
+try {
+  guardBeforeWalletRead({ script: `mint-test-token.ts ${command}`, network: 'chipnet', broadcast: flag !== '--dry-run' }); // guard:call
+} catch (error) {
+  exitOnGuardError(error);
 }
 
 const maker = deriveFundingKey(readMnemonic('maker', envPath), config);

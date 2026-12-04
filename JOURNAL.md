@@ -1666,3 +1666,40 @@ guard mutants: 5 red of 5
 - No script was run outside the tests; no transaction, no new file in `.xo/` or `.xo-mainnet/`.
 - Depot CI at 3360631 (`bash scripts/gerbang-ujian.sh` after `npm ci`, log q0x346nfds): `Test Files  28 passed (28)` /
   `Tests  222 passed (222)`, then the same five mutants red, `guard mutants: 5 red of 5`.
+
+## 2026-12-04 10:33 UTC: wallet guard, part 2 (every script that reads .env)
+
+- Guard calls added after the argument checks and before the first wallet read, in the same form as `run.ts`
+  (`try { guardBeforeWalletRead(...); // guard:call } catch (error) { exitOnGuardError(error); }`): `deposit.ts` (the
+  mainnet payer broadcast needs `SAMPAN_XO_HIDUP=1`), `landing-run.ts` twice (`convert-under-rate`; the main path before
+  `loadInvitation`, with `broadcast` = `sends`), `send.ts`, `mint-test-token.ts`, `wallets.ts` (every command,
+  `broadcast: false`), `check-coins.ts`. Without `SAMPAN_XO_KERING`, chipnet and mainnet `--dry-run` behave as before.
+- `tests/wallet-guard.test.ts`: one describe per script (`<name> script guards`), 15 spawned cases; each expects the exit
+  status and a first stderr line naming the script (`LiveBroadcastRefused: deposit.ts payer ...`,
+  `DryRunStop: wallets.ts addresses: SAMPAN_XO_KERING ...`).
+- `tests/support/spawn-script.ts` `spawnScript` is now asynchronous. With the blocking `spawnSync`, 15 spawns in one file
+  passed but vitest reported `Error: [vitest-worker]: Timeout calling "onTaskUpdate"` (1 unhandled error, 183.29 s).
+- `scripts/check-wallet-guards.sh` anchors `-t "^<describe>"`, so `run script guards` no longer selects
+  `landing-run script guards`. A first mutant run with a new test file still untracked reported
+  `guard mutants: 5 red of 12`: the copy holds tracked files only (now stated in the script header).
+- Measured locally, Node v22.23.1: `SAMPAN_XO_KERING=1 npx vitest run tests/wallet-guard.test.ts
+  tests/swap-network.test.ts` = `Test Files  2 passed (2)` / `Tests  60 passed (60)`, 66.7 s wall.
+  `bash scripts/check-wallet-guards.sh`, 2 min 21 s wall:
+
+```
+mutant guard:call scripts/check-coins.ts:25: red (1 failed)
+mutant guard:call scripts/deposit.ts:31: red (3 failed)
+mutant guard:call scripts/landing-run.ts:112: red (1 failed)
+mutant guard:call scripts/landing-run.ts:136: red (3 failed)
+mutant guard:call scripts/mint-test-token.ts:31: red (2 failed)
+mutant guard:call scripts/run.ts:121: red (1 failed)
+mutant guard:call scripts/run.ts:146: red (2 failed)
+mutant guard:call scripts/send.ts:36: red (2 failed)
+mutant guard:call scripts/wallets.ts:28: red (3 failed)
+mutant guard:env-dry src/env.ts:25: red (1 failed)
+mutant guard:live src/wallet-guard.ts:27: red (4 failed)
+mutant guard:dry src/wallet-guard.ts:28: red (11 failed)
+guard mutants: 12 red of 12
+```
+
+- No script was run outside the tests; no transaction, no new file in `.xo/` or `.xo-mainnet/`.

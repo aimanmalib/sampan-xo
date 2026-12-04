@@ -38,6 +38,7 @@ import { parseNetworkArg, withoutNetworkArg } from '../src/landing-network.js';
 import { assertChipnetOnly } from '../src/landing-under-rate.js';
 import { runUnderRate } from '../src/landing-under-rate-run.js';
 import { loadRunConfig, networkAccount, runNamePattern } from '../src/landing-run-config.js';
+import { exitOnGuardError, guardBeforeWalletRead } from '../src/wallet-guard.js';
 import { startAccountEngine, stopAccountEngine, type AccountEngine } from '../src/xo-engine.js';
 
 const envPath = fileURLToPath(new URL('../.env', import.meta.url));
@@ -107,6 +108,11 @@ if (step === 'convert-under-rate') {
     console.error('usage: landing-run.ts convert-under-rate landing<n> [--dry-run]');
     process.exit(2);
   }
+  try {
+    guardBeforeWalletRead({ script: 'landing-run.ts convert-under-rate', network, broadcast }); // guard:call
+  } catch (error) {
+    exitOnGuardError(error);
+  }
   await runUnderRate(config, run, readMnemonic('owner', envPath), broadcast);
   process.exit();
 }
@@ -126,6 +132,11 @@ if (selected === undefined || run === undefined || !runNamePattern(network).test
 }
 
 const sends = broadcast && selected.neverBroadcasts === undefined;
+try {
+  guardBeforeWalletRead({ script: `landing-run.ts ${step}`, network, broadcast: sends }); // guard:call
+} catch (error) {
+  exitOnGuardError(error);
+}
 const previous = selected.reads === undefined ? undefined : loadInvitation(run, selected.reads);
 if (previous !== undefined) await selected.before?.(previous);
 const accountName = networkAccount(selected.account, network);

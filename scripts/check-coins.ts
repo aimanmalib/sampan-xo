@@ -11,6 +11,7 @@ import { loadConfig } from '../src/config.js';
 import { connectChipnet } from '../src/electrum.js';
 import { readMnemonic } from '../src/env.js';
 import { coinFromElectrum, type CoinRecord, type ElectrumUnspentRecord } from '../src/plain-coins.js';
+import { exitOnGuardError, guardBeforeWalletRead } from '../src/wallet-guard.js';
 import { startAccountEngine, stopAccountEngine } from '../src/xo-engine.js';
 
 if (process.argv[2] === '--help' || process.argv[2] === '-h') {
@@ -20,6 +21,11 @@ if (process.argv[2] === '--help' || process.argv[2] === '-h') {
 const { account } = parseCheckCoinsArgs(process.argv.slice(2));
 const config = loadConfig();
 const envPath = fileURLToPath(new URL('../.env', import.meta.url));
+try {
+  guardBeforeWalletRead({ script: `check-coins.ts ${account}`, network: 'chipnet', broadcast: false }); // guard:call
+} catch (error) {
+  exitOnGuardError(error);
+}
 const started = await startAccountEngine(account, readMnemonic(account, envPath), config);
 try {
   const engineCoins = await started.engine.listSpendableUnspentOutputs();

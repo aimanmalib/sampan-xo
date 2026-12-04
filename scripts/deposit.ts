@@ -14,6 +14,7 @@ import { broadcastEverywhere, connectChipnet, listUnspent } from '../src/electru
 import { readMnemonic } from '../src/env.js';
 import { parseNetworkArg, withoutNetworkArg } from '../src/landing-network.js';
 import { loadRunConfig } from '../src/landing-run-config.js';
+import { exitOnGuardError, guardBeforeWalletRead } from '../src/wallet-guard.js';
 import { lockingBytecodeToAddress, startAccountEngine, stopAccountEngine } from '../src/xo-engine.js';
 
 const envPath = fileURLToPath(new URL('../.env', import.meta.url));
@@ -26,6 +27,11 @@ if (account === undefined || !allowed.includes(account) || (flag !== undefined &
   process.exit(2);
 }
 const accountName = account as 'maker' | 'taker' | 'payer';
+try {
+  guardBeforeWalletRead({ script: `deposit.ts ${accountName}`, network, broadcast: flag !== '--dry-run' }); // guard:call
+} catch (error) {
+  exitOnGuardError(error);
+}
 const mnemonic = readMnemonic(accountName, envPath, network);
 const from = deriveFundingKey(mnemonic, config);
 

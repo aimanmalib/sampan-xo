@@ -13,6 +13,7 @@ import { loadConfig } from '../src/config.js';
 import { readMnemonic } from '../src/env.js';
 import { saveInvitation } from '../src/invitation-file.js';
 import { addressToLockingBytecode, sendFromEngine, type Transfer } from '../src/send.js';
+import { exitOnGuardError, guardBeforeWalletRead } from '../src/wallet-guard.js';
 import { startAccountEngine, stopAccountEngine } from '../src/xo-engine.js';
 
 const envPath = fileURLToPath(new URL('../.env', import.meta.url));
@@ -31,6 +32,11 @@ const broadcast = flag !== '--dry-run';
 if (kind === 'tokens' && config.testToken.category === null) throw new Error('testToken.category is not set');
 const transfer: Transfer = kind === 'sats' ? { kind: 'satoshis', satoshis: BigInt(amount!) } : { kind: 'tokens', category: config.testToken.category!, amount: BigInt(amount!) };
 const recipient = addressToLockingBytecode(address, config.addressPrefix);
+try {
+  guardBeforeWalletRead({ script: `send.ts ${account}`, network: 'chipnet', broadcast }); // guard:call
+} catch (error) {
+  exitOnGuardError(error);
+}
 
 const started = await startAccountEngine(account, readMnemonic(account, envPath), config);
 try {

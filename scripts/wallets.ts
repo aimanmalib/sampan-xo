@@ -18,11 +18,17 @@ import { loadConfig } from '../src/config.js';
 import { connectChipnet, getBalance, listUnspent } from '../src/electrum.js';
 import { appendEnvVariables, mnemonicVariable, readEnvFile, readMnemonic, writeNewEnvFile } from '../src/env.js';
 import { loadMainnetConfig, parseNetworkArg, withoutNetworkArg } from '../src/landing-network.js';
+import { exitOnGuardError, guardBeforeWalletRead } from '../src/wallet-guard.js';
 
 const envPath = fileURLToPath(new URL('../.env', import.meta.url));
 const network = parseNetworkArg(process.argv.slice(2));
 const config = network === 'mainnet' ? loadMainnetConfig() : loadConfig();
 const command = withoutNetworkArg(process.argv.slice(2))[0] ?? 'addresses';
+try {
+  guardBeforeWalletRead({ script: `wallets.ts ${command}`, network, broadcast: false }); // guard:call
+} catch (error) {
+  exitOnGuardError(error);
+}
 const variable = (account: (typeof config.accounts)[number]) => mnemonicVariable(account, network);
 
 const addresses = () =>

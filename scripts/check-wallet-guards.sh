@@ -6,6 +6,7 @@
 # Tags: guard:live and guard:dry (src/wallet-guard.ts), guard:env-dry (src/env.ts), guard:call (each script).
 # Which tests: src/wallet-guard.ts -> "wallet guard unit", src/env.ts -> "env file layer",
 # scripts/<name>.ts -> "<name> script guards" (describe names in tests/wallet-guard.test.ts).
+# The copy holds tracked files only: a new test file counts once it is added to git.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 repo=$(pwd)
@@ -52,7 +53,7 @@ for site in "${sites[@]}"; do
     echo "check-wallet-guards: tag count did not drop by one in $file" >&2; exit 1
   fi
   report="$work/m$total.json"
-  (cd "$copy" && npx vitest run tests/wallet-guard.test.ts tests/swap-network.test.ts -t "$pattern" \
+  (cd "$copy" && npx vitest run tests/wallet-guard.test.ts tests/swap-network.test.ts -t "^$pattern" \
     --reporter=json --outputFile="$report" > "$work/m$total.log" 2>&1) || true
   failed=$(node -e 'try { const r = require(process.argv[1]); console.log(r.numFailedTests ?? 0) } catch { console.log(0) }' "$report")
   if [ "$failed" -gt 0 ]; then
