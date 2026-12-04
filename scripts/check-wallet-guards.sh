@@ -3,6 +3,7 @@
 # copy of the tracked files, and requires a failing test for each. A guard whose removal leaves the tests green is
 # not tested. The copy never holds a .env, and the tests run with SAMPAN_XO_KERING=1, so no wallet phrase is read.
 #
+# Tags: guard:live and guard:dry (src/wallet-guard.ts), guard:env-dry (src/env.ts), guard:call (each script).
 # Which tests: src/wallet-guard.ts -> "wallet guard unit", src/env.ts -> "env file layer",
 # scripts/<name>.ts -> "<name> script guards" (describe names in tests/wallet-guard.test.ts).
 set -euo pipefail
