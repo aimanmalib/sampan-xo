@@ -99,6 +99,7 @@ describe('env file layer', () => {
   });
 });
 
+// The preload is tests/support/no-network.ts; spawnScript adds it to every spawned script.
 describe('no network preload', () => {
   for (const [name, code] of [
     ['net.connect', "require('node:net').connect(9, '127.0.0.1')"],
