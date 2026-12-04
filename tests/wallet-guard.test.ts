@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { readEnvFile, readMnemonic } from '../src/env.js';
+import { mnemonicVariable, readEnvFile, readMnemonic } from '../src/env.js';
 import { DryRunStop, guardBeforeWalletRead, LiveBroadcastRefused } from '../src/wallet-guard.js';
 import { noNetworkPreload, spawnScript } from './support/spawn-script.js';
 
@@ -19,7 +19,7 @@ const tempEnvFile = (): string => {
   const dir = mkdtempSync(join(tmpdir(), 'wallet-guard-'));
   dirs.push(dir);
   const path = join(dir, '.env');
-  writeFileSync(path, `MAKER_MNEMONIC=${vectorPhrase}\n`, { mode: 0o600 });
+  writeFileSync(path, `${mnemonicVariable('maker')}=${vectorPhrase}\n`, { mode: 0o600 });
   return path;
 };
 
