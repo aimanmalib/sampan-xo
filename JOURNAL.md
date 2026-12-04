@@ -1664,3 +1664,5 @@ guard mutants: 5 red of 5
 ```
 
 - No script was run outside the tests; no transaction, no new file in `.xo/` or `.xo-mainnet/`.
+- Depot CI at 3360631 (`bash scripts/gerbang-ujian.sh` after `npm ci`, log q0x346nfds): `Test Files  28 passed (28)` /
+  `Tests  222 passed (222)`, then the same five mutants red, `guard mutants: 5 red of 5`.
